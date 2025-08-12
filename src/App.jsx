@@ -1,3 +1,4 @@
+// App.tsx
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -5,7 +6,9 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
-import MachineDetails from "./pages/MachineDetails.jsx";
+import MachineDetails from "./pages/MachineDetails";
+import SpareDetails from "./pages/SpareDetails"; // Add this import
+import Dashboard from "./pages/dashboard";
 
 const queryClient = new QueryClient();
 
@@ -17,9 +20,11 @@ const App = () => (
       <BrowserRouter>
         <Routes>
           <Route path="/" element={<Index />} />
-          <Route path="/machine" element={<MachineDetails />} />
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/machines/:machineId" element={<MachineDetails />} />
           <Route path="/machine/:id" element={<MachineDetails />} />
-          {/* ADD ALL CUSTOM ROUTES ABOVE THE CATCH-ALL "*" ROUTE */}
+          {/* Add new route for spare details */}
+          <Route path="/machine/:id/spare/:spareId" element={<SpareDetails />} />
           <Route path="*" element={<NotFound />} />
         </Routes>
       </BrowserRouter>
