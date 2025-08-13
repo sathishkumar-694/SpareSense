@@ -42,7 +42,8 @@ import {
   Cog,
   Disc,
   Hammer,
-  Package
+  Package,
+  AlertTriangle
 } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -92,26 +93,34 @@ const CustomTab = styled(Tab)(({ theme }) => ({
   }
 }));
 
-// Sample data
+// Sample data with critical status
 const sampleData = [
-  { id: "M-101", name: "Alpha Lathe", row: 1, type: "Lathe", status: "Running", utilization: 78, lastMaintenance: "2025-07-10" },
-  { id: "M-102", name: "Miller Pro", row: 1, type: "Milling", status: "Idle", utilization: 32, lastMaintenance: "2025-06-18" },
-  { id: "M-103", name: "Grinder X", row: 1, type: "Grinding", status: "Maintenance", utilization: 0, lastMaintenance: "2025-08-01" },
-  { id: "M-201", name: "Lathe Nova", row: 2, type: "Lathe", status: "Running", utilization: 90, lastMaintenance: "2025-07-28" },
-  { id: "M-202", name: "Precision Drill", row: 2, type: "Drill", status: "Idle", utilization: 45, lastMaintenance: "2025-05-30" },
-  { id: "M-203", name: "Mill Master", row: 2, type: "Milling", status: "Running", utilization: 66, lastMaintenance: "2025-07-05" },
-  { id: "M-301", name: "Surface Grind", row: 3, type: "Grinding", status: "Running", utilization: 54, lastMaintenance: "2025-06-20" },
-  { id: "M-302", name: "Lathe Pro", row: 3, type: "Lathe", status: "Idle", utilization: 22, lastMaintenance: "2025-06-02" },
-  { id: "M-303", name: "Micro Mill", row: 3, type: "Milling", status: "Running", utilization: 71, lastMaintenance: "2025-07-17" },
-  { id: "M-401", name: "Heavy Drill", row: 4, type: "Drill", status: "Running", utilization: 83, lastMaintenance: "2025-07-22" },
-  { id: "M-402", name: "Lathe Edge", row: 4, type: "Lathe", status: "Maintenance", utilization: 0, lastMaintenance: "2025-08-02" },
-  { id: "M-403", name: "Grind Max", row: 4, type: "Grinding", status: "Idle", utilization: 18, lastMaintenance: "2025-06-14" },
+  { id: "M-101", name: "Alpha Lathe", row: 1, type: "Lathe", status: "Running", utilization: 78, lastMaintenance: "2025-07-10", issues: ["Overheating"] },
+  { id: "M-102", name: "Miller Pro", row: 1, type: "Milling", status: "Idle", utilization: 32, lastMaintenance: "2025-06-18", issues: [] },
+  { id: "M-103", name: "Grinder X", row: 1, type: "Grinding", status: "Maintenance", utilization: 0, lastMaintenance: "2025-08-01", issues: ["Bearing failure", "Motor issue"] },
+  { id: "M-201", name: "Lathe Nova", row: 2, type: "Lathe", status: "Running", utilization: 90, lastMaintenance: "2025-07-28", issues: [] },
+  { id: "M-202", name: "Precision Drill", row: 2, type: "Drill", status: "Idle", utilization: 45, lastMaintenance: "2025-05-30", issues: ["Coolant leak"] },
+  { id: "M-203", name: "Mill Master", row: 2, type: "Milling", status: "Running", utilization: 66, lastMaintenance: "2025-07-05", issues: [] },
+  { id: "M-301", name: "Surface Grind", row: 3, type: "Grinding", status: "Running", utilization: 54, lastMaintenance: "2025-06-20", issues: ["Alignment issue"] },
+  { id: "M-302", name: "Lathe Pro", row: 3, type: "Lathe", status: "Idle", utilization: 22, lastMaintenance: "2025-06-02", issues: [] },
+  { id: "M-303", name: "Micro Mill", row: 3, type: "Milling", status: "Running", utilization: 71, lastMaintenance: "2025-07-17", issues: [] },
+  { id: "M-401", name: "Heavy Drill", row: 4, type: "Drill", status: "Running", utilization: 83, lastMaintenance: "2025-07-22", issues: ["Hydraulic pressure low"] },
+  { id: "M-402", name: "Lathe Edge", row: 4, type: "Lathe", status: "Maintenance", utilization: 0, lastMaintenance: "2025-08-02", issues: ["Controller fault"] },
+  { id: "M-403", name: "Grind Max", row: 4, type: "Grinding", status: "Idle", utilization: 18, lastMaintenance: "2025-06-14", issues: [] },
 ];
 
 const statusColors = {
   Running: "success",
   Idle: "warning",
-  Maintenance: "error"
+  Maintenance: "error",
+  Critical: "error"
+};
+
+const getMachineStatus = (machine) => {
+  if (machine.issues && machine.issues.length > 0) {
+    return "Critical";
+  }
+  return machine.status;
 };
 
 const getMachineTypeIcon = (type) => {
@@ -127,27 +136,34 @@ const getMachineTypeIcon = (type) => {
 const MachineCard = ({ machine }) => {
   const theme = useTheme();
   const Icon = getMachineTypeIcon(machine.type);
+  const status = getMachineStatus(machine);
+  const isCritical = machine.issues && machine.issues.length > 0;
   
   return (
-    <CustomCard>
+    <CustomCard sx={{
+      borderLeft: isCritical ? `4px solid ${theme.palette.error.main}` : 'none'
+    }}>
       <CardContent sx={{ p: '1rem' }}>
         <Box display="flex" justifyContent="space-between" alignItems="flex-start" gap={1}>
           <Box>
             <Box display="flex" alignItems="center" gap={1} mb={1}>
               <Typography variant="body2" color="text.secondary">{machine.id}</Typography>
               <Chip
-                label={machine.status}
+                label={status}
                 size="small"
-                color={statusColors[machine.status]}
+                color={statusColors[status]}
                 sx={{
                   fontSize: '0.75rem',
                   height: 'auto',
                   py: 0.5,
                   border: '1px solid',
-                  borderColor: theme.palette[statusColors[machine.status]]?.light || 'divider',
-                  bgcolor: theme.palette[statusColors[machine.status]]?.light || 'action.selected'
+                  borderColor: theme.palette[statusColors[status]]?.light || 'divider',
+                  bgcolor: theme.palette[statusColors[status]]?.light || 'action.selected'
                 }}
               />
+              {isCritical && (
+                <AlertTriangle size={16} color={theme.palette.error.main} />
+              )}
             </Box>
             <Typography variant="h6" fontWeight="semibold" lineHeight="tight">{machine.name}</Typography>
             <Box display="flex" alignItems="center" gap={1} mt={1}>
@@ -180,6 +196,14 @@ const MachineCard = ({ machine }) => {
           </Box>
         </Box>
 
+        {isCritical && (
+          <Box mt={1} mb={1}>
+            <Typography variant="body2" color="error.main" fontWeight="medium">
+              Issues: {machine.issues.join(", ")}
+            </Typography>
+          </Box>
+        )}
+
         <Box mt={2} pt={2} borderTop="1px solid" borderColor="divider">
           <Box display="flex" justifyContent="space-between" alignItems="center" mb={1}>
             <Typography variant="body2" color="text.secondary">Utilization</Typography>
@@ -199,6 +223,7 @@ const MachineCard = ({ machine }) => {
             variant="outlined"
             size="small"
             fullWidth
+            color={isCritical ? "error" : "primary"}
           >
             View Details
           </Button>
@@ -210,6 +235,8 @@ const MachineCard = ({ machine }) => {
 
 const RowViewItem = ({ machine }) => {
   const theme = useTheme();
+  const status = getMachineStatus(machine);
+  const isCritical = machine.issues && machine.issues.length > 0;
   
   return (
     <Paper sx={{ 
@@ -218,26 +245,35 @@ const RowViewItem = ({ machine }) => {
       borderRadius: '0.5rem', 
       border: '1px solid', 
       borderColor: 'divider', 
-      bgcolor: 'background.paper' 
+      bgcolor: 'background.paper',
+      borderLeft: isCritical ? `4px solid ${theme.palette.error.main}` : 'none'
     }}>
       <Box display="flex" justifyContent="space-between" alignItems="center">
         <Box display="flex" alignItems="center" gap={2}>
           <Chip
-            label={machine.status}
+            label={status}
             size="small"
-            color={statusColors[machine.status]}
+            color={statusColors[status]}
             sx={{
               fontSize: '0.75rem',
               height: 'auto',
               py: 0.5,
               border: '1px solid',
-              borderColor: theme.palette[statusColors[machine.status]]?.light || 'divider',
-              bgcolor: theme.palette[statusColors[machine.status]]?.light || 'action.selected'
+              borderColor: theme.palette[statusColors[status]]?.light || 'divider',
+              bgcolor: theme.palette[statusColors[status]]?.light || 'action.selected'
             }}
           />
+          {isCritical && (
+            <AlertTriangle size={16} color={theme.palette.error.main} />
+          )}
           <Box>
             <Typography fontWeight="medium">{machine.id}</Typography>
             <Typography variant="body2" color="text.secondary">{machine.name}</Typography>
+            {isCritical && (
+              <Typography variant="body2" color="error.main" fontSize="0.75rem">
+                Issues: {machine.issues.join(", ")}
+              </Typography>
+            )}
           </Box>
         </Box>
         <Box textAlign="right">
@@ -266,6 +302,7 @@ const RowViewItem = ({ machine }) => {
           variant="outlined"
           size="small"
           fullWidth
+          color={isCritical ? "error" : "primary"}
         >
           View Details
         </Button>
@@ -304,30 +341,46 @@ const ListViewTable = ({ machines }) => {
             <TableCell sx={{ fontWeight: 'medium', color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.75rem' }}>Type</TableCell>
             <TableCell sx={{ fontWeight: 'medium', color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.75rem' }}>Row</TableCell>
             <TableCell sx={{ fontWeight: 'medium', color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.75rem' }}>Utilization</TableCell>
+            <TableCell sx={{ fontWeight: 'medium', color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.75rem' }}>Issues</TableCell>
             <TableCell sx={{ fontWeight: 'medium', color: 'text.secondary', textTransform: 'uppercase', fontSize: '0.75rem' }}>Actions</TableCell>
           </TableRow>
         </TableHead>
         <TableBody>
           {machines.map((machine) => {
             const Icon = getMachineTypeIcon(machine.type);
+            const status = getMachineStatus(machine);
+            const isCritical = machine.issues && machine.issues.length > 0;
+            
             return (
-              <TableRow key={machine.id} hover sx={{ '&:hover': { bgcolor: 'action.hover' } }}>
+              <TableRow 
+                key={machine.id} 
+                hover 
+                sx={{ 
+                  '&:hover': { bgcolor: 'action.hover' },
+                  bgcolor: isCritical ? theme.palette.error.light + '20' : 'inherit'
+                }}
+              >
                 <TableCell sx={{ fontWeight: 'medium' }}>{machine.id}</TableCell>
                 <TableCell>{machine.name}</TableCell>
                 <TableCell>
-                  <Chip
-                    label={machine.status}
-                    size="small"
-                    color={statusColors[machine.status]}
-                    sx={{
-                      fontSize: '0.75rem',
-                      height: 'auto',
-                      py: 0.5,
-                      border: '1px solid',
-                      borderColor: theme.palette[statusColors[machine.status]]?.light || 'divider',
-                      bgcolor: theme.palette[statusColors[machine.status]]?.light || 'action.selected'
-                    }}
-                  />
+                  <Box display="flex" alignItems="center" gap={1}>
+                    <Chip
+                      label={status}
+                      size="small"
+                      color={statusColors[status]}
+                      sx={{
+                        fontSize: '0.75rem',
+                        height: 'auto',
+                        py: 0.5,
+                        border: '1px solid',
+                        borderColor: theme.palette[statusColors[status]]?.light || 'divider',
+                        bgcolor: theme.palette[statusColors[status]]?.light || 'action.selected'
+                      }}
+                    />
+                    {isCritical && (
+                      <AlertTriangle size={16} color={theme.palette.error.main} />
+                    )}
+                  </Box>
                 </TableCell>
                 <TableCell sx={{ color: 'text.secondary' }}>
                   <Box display="flex" alignItems="center" gap={1}>
@@ -359,11 +412,23 @@ const ListViewTable = ({ machines }) => {
                   </Box>
                 </TableCell>
                 <TableCell>
+                  {isCritical ? (
+                    <Typography variant="body2" color="error.main">
+                      {machine.issues.join(", ")}
+                    </Typography>
+                  ) : (
+                    <Typography variant="body2" color="text.secondary">
+                      None
+                    </Typography>
+                  )}
+                </TableCell>
+                <TableCell>
                   <Button 
                     component={Link}
                     to={`/machine/${machine.id}`}
                     variant="outlined"
                     size="small"
+                    color={isCritical ? "error" : "primary"}
                   >
                     Details
                   </Button>
@@ -388,10 +453,12 @@ const DashboardToolbar = ({
   onSort, 
   view, 
   onView,
-  rowsAvailable 
+  rowsAvailable,
+  showCriticalOnly,
+  onShowCriticalOnly
 }) => {
   const machineTypes = ["All", "Lathe", "Milling", "Grinding", "Drill", "Other"];
-  const sortOptions = ["ID", "Name", "Utilization"];
+  const sortOptions = ["ID", "Name", "Utilization", "Critical"];
 
   return (
     <Paper sx={{ 
@@ -470,6 +537,20 @@ const DashboardToolbar = ({
                 <MenuItem key={option} value={option}>{option}</MenuItem>
               ))}
             </Select>
+
+            <Button
+              variant={showCriticalOnly ? "contained" : "outlined"}
+              color="error"
+              size="small"
+              onClick={() => onShowCriticalOnly(!showCriticalOnly)}
+              startIcon={<AlertTriangle size={16} />}
+              sx={{
+                borderRadius: '0.5rem',
+                textTransform: 'none'
+              }}
+            >
+              Critical Only
+            </Button>
           </Box>
         </Box>
         
@@ -575,8 +656,9 @@ const Dashboard = () => {
   const [search, setSearch] = useState("");
   const [type, setType] = useState("All");
   const [row, setRow] = useState("All");
-  const [sort, setSort] = useState("ID");
+  const [sort, setSort] = useState("Critical");
   const [view, setView] = useState("grid");
+  const [showCriticalOnly, setShowCriticalOnly] = useState(false);
 
   const rowsAvailable = useMemo(() => 
     Array.from(new Set(machines.map(m => m.row))).sort((a,b) => a-b), 
@@ -589,15 +671,32 @@ const Dashboard = () => {
       const matchesQuery = !q || m.id.toLowerCase().includes(q) || m.name.toLowerCase().includes(q);
       const matchesType = type === "All" || m.type === type;
       const matchesRow = row === "All" || m.row === row;
-      return matchesQuery && matchesType && matchesRow;
+      const matchesCritical = !showCriticalOnly || (m.issues && m.issues.length > 0);
+      return matchesQuery && matchesType && matchesRow && matchesCritical;
     });
     
     return data.sort((a, b) => {
+      const aIsCritical = a.issues && a.issues.length > 0;
+      const bIsCritical = b.issues && b.issues.length > 0;
+      
+      // Critical machines first
+      if (aIsCritical && !bIsCritical) return -1;
+      if (!aIsCritical && bIsCritical) return 1;
+      
+      // Then sort by the selected criteria
       if (sort === "ID") return a.id.localeCompare(b.id);
       if (sort === "Name") return a.name.localeCompare(b.name);
-      return b.utilization - a.utilization;
+      if (sort === "Utilization") return b.utilization - a.utilization;
+      if (sort === "Critical") {
+        // If both are critical, sort by number of issues
+        if (aIsCritical && bIsCritical) {
+          return b.issues.length - a.issues.length;
+        }
+        return 0;
+      }
+      return 0;
     });
-  }, [machines, search, type, row, sort]);
+  }, [machines, search, type, row, sort, showCriticalOnly]);
 
   const handleRefresh = () => {
     setMachines([...sampleData]);
@@ -644,6 +743,8 @@ const Dashboard = () => {
             view={view}
             onView={setView}
             rowsAvailable={rowsAvailable}
+            showCriticalOnly={showCriticalOnly}
+            onShowCriticalOnly={setShowCriticalOnly}
           />
 
           {filteredMachines.length === 0 ? (

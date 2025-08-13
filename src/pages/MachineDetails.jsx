@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, Link } from "react-router-dom";
 import { usePDF } from 'react-to-pdf';
 import { useTheme } from '@mui/material/styles';
+
 import { 
   Box,
   Typography,
@@ -30,7 +31,9 @@ import {
   InputAdornment,
   Tooltip,
   IconButton,
-  Avatar
+  Avatar,
+  Switch,
+  FormControlLabel
 } from '@mui/material';
 import {
   AccessTime as ClockIcon,
@@ -51,9 +54,11 @@ import {
   Close as CloseIcon,
   Report as ReportIcon,
   Download as DownloadIcon,
-   Search as SearchIcon
+  PowerSettingsNew as PowerIcon,
+  Search as SearchIcon
 } from '@mui/icons-material';
 import emailjs from '@emailjs/browser';
+import { db, ref, onValue, set } from "@/firebase";
 
 // Initialize EmailJS
 emailjs.init('vZS3B-Kmva3uiMkqZ');
@@ -194,12 +199,15 @@ const RemainingBar = ({ value }) => {
 export default function MachineDetails() {
   const theme = useTheme();
   const { id } = useParams();
-  const [status] = useState("Active");
+  const [machineStatus, setMachineStatus] = useState("Active");
   const [search, setSearch] = useState("");
   const [historySpare, setHistorySpare] = useState("All");
   const [requestNote, setRequestNote] = useState("");
   const [requestDialogOpen, setRequestDialogOpen] = useState(false);
   const [requestingSpare, setRequestingSpare] = useState("");
+  const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+  const [pendingStatus, setPendingStatus] = useState("");
+  const [firebaseData, setFirebaseData] = useState({ control: 1 });
   
   const machineName = "CNC Lathe Machine #3";
   const machineId = id ?? "CNC-003";
@@ -219,9 +227,56 @@ export default function MachineDetails() {
 
   useEffect(() => {
     document.title = `${machineName} | Machine Details`;
+    
+    // Listen to Firebase for control changes
+    const machineRef = ref(db, 'machine');
+    const unsubscribe = onValue(machineRef, (snapshot) => {
+      const data = snapshot.val();
+      if (data) {
+        setFirebaseData(data);
+        // Update machine status based on control value
+        setMachineStatus(data.control === 1 ? "Active" : "Offline");
+      }
+    });
+
+    return () => unsubscribe();
   }, []);
 
-  const badgeMeta = statusToBadge(status);
+  const handleStatusChange = (event) => {
+    const newStatus = event.target.checked ? "Active" : "Offline";
+    setPendingStatus(newStatus);
+    setConfirmDialogOpen(true);
+  };
+
+  const confirmStatusChange = async () => {
+    try {
+      const newControlValue = pendingStatus === "Active" ? 1 : 0;
+      await set(ref(db, 'machine/control'), newControlValue);
+      setMachineStatus(pendingStatus);
+      setConfirmDialogOpen(false);
+      
+      // Send notification email
+      const templateParams = {
+        to_email: "prasad.rangaraj@gmail.com",
+        from_name: "Machine Monitoring System",
+        reply_to: "prasad.ec23@bitsathy.ac.in",
+        subject: `Machine ${pendingStatus === "Active" ? "Started" : "Stopped"}`,
+        machine_name: machineName,
+        alert_message: `Machine has been ${pendingStatus === "Active" ? "started" : "stopped"}`,
+        time: new Date().toLocaleString(),
+        severity: "INFO",
+        recommended_action: pendingStatus === "Active" 
+          ? '1. Monitor initial operation\n2. Check all safety systems' 
+          : '1. Perform safety checks\n2. Document shutdown reason'
+      };
+
+      await emailjs.send('service_xb4lpwo', 'template_wudy8r7', templateParams);
+    } catch (error) {
+      console.error("Error updating machine status:", error);
+    }
+  };
+
+  const badgeMeta = statusToBadge(machineStatus);
 
   const maintenanceHistory = [
     {
@@ -285,10 +340,8 @@ export default function MachineDetails() {
     emailjs.send('service_xb4lpwo', 'template_we6apmc', templateParams)
       .then((response) => {
         console.log('SUCCESS!', response.status, response.text);
-        // Show success toast
       }, (error) => {
         console.log('FAILED...', error);
-        // Show error toast
       });
   };
 
@@ -352,15 +405,29 @@ export default function MachineDetails() {
             </Box>
           </Box>
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
-            <Chip 
-              label={badgeMeta.label} 
-              color={badgeMeta.color} 
-              size="small" 
-              sx={{ 
-                fontWeight: 'medium',
-                px: 1,
-              }}
-            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+              <FormControlLabel
+                control={
+                  <Switch
+                    checked={machineStatus === "Active"}
+                    onChange={handleStatusChange}
+                    color="primary"
+                  />
+                }
+                label={
+                  <Chip 
+                    label={badgeMeta.label} 
+                    color={badgeMeta.color} 
+                    size="small" 
+                    sx={{ 
+                      fontWeight: 'medium',
+                      px: 1,
+                    }}
+                  />
+                }
+                labelPlacement="start"
+              />
+            </Box>
             <Typography variant="caption" color="text.secondary">
               Last updated: {lastUpdated}
             </Typography>
@@ -707,6 +774,41 @@ export default function MachineDetails() {
           <Button onClick={() => setRequestDialogOpen(false)}>Cancel</Button>
           <Button variant="contained" onClick={submitBackupRequest}>
             Submit Request
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Confirm Status Change Dialog */}
+      <Dialog
+        open={confirmDialogOpen}
+        onClose={() => setConfirmDialogOpen(false)}
+        maxWidth="xs"
+      >
+        <DialogTitle>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <WarningIcon color="warning" />
+            Confirm Machine {pendingStatus === "Active" ? "Start" : "Shutdown"}
+          </Box>
+        </DialogTitle>
+        <DialogContent>
+          <Typography variant="body1" sx={{ mb: 2 }}>
+            Are you sure you want to {pendingStatus === "Active" ? "start" : "stop"} the machine?
+          </Typography>
+          {pendingStatus === "Offline" && (
+            <Typography variant="body2" color="text.secondary">
+              This will set the control to 0 and immediately stop the machine operation.
+            </Typography>
+          )}
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setConfirmDialogOpen(false)}>Cancel</Button>
+          <Button 
+            variant="contained" 
+            color={pendingStatus === "Active" ? "success" : "error"}
+            onClick={confirmStatusChange}
+            startIcon={<PowerIcon />}
+          >
+            Confirm {pendingStatus === "Active" ? "Start" : "Stop"}
           </Button>
         </DialogActions>
       </Dialog>

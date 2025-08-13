@@ -7,7 +7,7 @@ import { BrowserRouter, Routes, Route } from "react-router-dom";
 import Index from "./pages/Index";
 import NotFound from "./pages/NotFound";
 import MachineDetails from "./pages/MachineDetails";
-import SpareDetails from "./pages/SpareDetails"; // Add this import
+import SpareDetails, { AlertProvider } from "./pages/SpareDetails";
 import Dashboard from "./pages/dashboard";
 
 const queryClient = new QueryClient();
@@ -15,19 +15,24 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      <Toaster />
-      <Sonner />
-      <BrowserRouter>
-        <Routes>
-          <Route path="/" element={<Index />} />
-          <Route path="/dashboard" element={<Dashboard />} />
-          <Route path="/machines/:machineId" element={<MachineDetails />} />
-          <Route path="/machine/:id" element={<MachineDetails />} />
-          {/* Add new route for spare details */}
-          <Route path="/machine/:id/spare/:spareId" element={<SpareDetails />} />
-          <Route path="*" element={<NotFound />} />
-        </Routes>
-      </BrowserRouter>
+      {/* Wrap your app with AlertProvider */}
+      <AlertProvider>
+        <Toaster />
+        <Sonner />
+        <BrowserRouter>
+          <Routes>
+            <Route path="/" element={<Index />} />
+            <Route path="/dashboard" element={<Dashboard />} />
+            <Route path="/machines/:machineId" element={<MachineDetails />} />
+            <Route path="/machine/:id" element={<MachineDetails />} />
+            <Route 
+              path="/machine/:id/spare/:spareId" 
+              element={<SpareDetails />} 
+            />
+            <Route path="*" element={<NotFound />} />
+          </Routes>
+        </BrowserRouter>
+      </AlertProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );

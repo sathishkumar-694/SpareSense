@@ -10,7 +10,10 @@ import {
   Box,
   Grid,
   Divider,
-  Tooltip
+  Tooltip,
+  Snackbar,
+  Alert,
+  AlertTitle
 } from "@mui/material";
 import RefreshIcon from '@mui/icons-material/Refresh';
 import ChevronLeftIcon from '@mui/icons-material/ChevronLeft';
@@ -18,8 +21,8 @@ import AlertCircleIcon from '@mui/icons-material/Error';
 import ThermometerIcon from '@mui/icons-material/AcUnit';
 import ActivityIcon from '@mui/icons-material/ShowChart';
 import PackageIcon from '@mui/icons-material/Inventory';
-import { useEffect, useState } from "react";
-import { db, ref, onValue } from "@/firebase";
+import React, { useEffect, useState } from "react";
+import { db, ref, onValue, set } from "@/firebase";
 import emailjs from '@emailjs/browser';
 import {
   Chart as ChartJS,
@@ -48,7 +51,46 @@ ChartJS.register(
   Legend
 );
 
-// Sample data
+// Global alert context
+const AlertContext = React.createContext();
+
+export const AlertProvider = ({ children }) => {
+  const [alert, setAlert] = useState(null);
+
+  const showAlert = (severity, title, message) => {
+    setAlert({ severity, title, message });
+  };
+
+  const handleClose = () => {
+    setAlert(null);
+  };
+
+  return (
+    <AlertContext.Provider value={{ showAlert }}>
+      {children}
+      <Snackbar
+        open={!!alert}
+        autoHideDuration={6000}
+        onClose={handleClose}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <Alert 
+          onClose={handleClose} 
+          severity={alert?.severity || 'warning'} 
+          variant="filled"
+          sx={{ width: '100%' }}
+        >
+          <AlertTitle>{alert?.title}</AlertTitle>
+          {alert?.message}
+        </Alert>
+      </Snackbar>
+    </AlertContext.Provider>
+  );
+};
+
+export const useAlert = () => React.useContext(AlertContext);
+
+// Sample data with updated vibration threshold to 0.07
 const sampleSpares = [
   {
     id: "ball-screw",
@@ -59,7 +101,7 @@ const sampleSpares = [
     threshold: ">= 30%",
     source: "Sensor",
     tempThreshold: 50,  // 50°C threshold
-    vibrationThreshold: 0.5  // 0.5 mm/s threshold
+    vibrationThreshold: 0.07  // 0.07 mm/s threshold
   },
   {
     id: "lm-guideway",
@@ -70,7 +112,7 @@ const sampleSpares = [
     threshold: ">= 25%",
     source: "Sensor",
     tempThreshold: 45,
-    vibrationThreshold: 0.6
+    vibrationThreshold: 0.07
   },
   {
     id: "spindle-bearing",
@@ -81,7 +123,7 @@ const sampleSpares = [
     threshold: ">= 20%",
     source: "Manual",
     tempThreshold: 55,
-    vibrationThreshold: 0.4
+    vibrationThreshold: 0.07
   },
   {
     id: "coupling",
@@ -92,7 +134,7 @@ const sampleSpares = [
     threshold: ">= 15%",
     source: "Sensor",
     tempThreshold: 40,
-    vibrationThreshold: 0.7
+    vibrationThreshold: 0.07
   },
 ];
 
@@ -117,16 +159,19 @@ const SpareDetails = () => {
   const [isRefreshing, setIsRefreshing] = useState(false);
   const [firebaseData, setFirebaseData] = useState({
     temperature: 0,
-    vibration_std_dev: 0
+    vibration_std_dev: 0,
+    control: 0
   });
   const [tempHistory, setTempHistory] = useState([]);
   const [vibrationHistory, setVibrationHistory] = useState([]);
   const [hourlyTempData, setHourlyTempData] = useState(generateHourlyData(30, 0.1));
   const [hourlyVibrationData, setHourlyVibrationData] = useState(generateHourlyData(0.2, 0.5));
   const [lastAlertTime, setLastAlertTime] = useState({ temp: null, vibration: null });
+  const [alertSent, setAlertSent] = useState({ temp: false, vibration: false });
+  const { showAlert } = useAlert();
 
   const spare = sampleSpares.find(s => s.id === spareId) || sampleSpares[0];
-  const machineName = "CNC Lathe Machine #3";
+  const machineName = `CNC Lathe Machine #${id}`;
 
   // Initialize EmailJS
   useEffect(() => {
@@ -159,12 +204,26 @@ const SpareDetails = () => {
           return newHistory.slice(-20);
         });
 
-        // Temperature alert - only send if crossed threshold and cooldown passed
+        // Temperature alert and control logic
         if (data.temperature > spare.tempThreshold) {
           const now = new Date();
-          const lastAlert = lastAlertTime.temp ? new Date(lastAlertTime.temp) : null;
           
-          if (!lastAlert || (now - lastAlert) > 30 * 60 * 1000) { // 30 min cooldown
+          // Set control to 0 if threshold exceeded
+          if (data.control !== 0) {
+            set(ref(db, 'machine/control'), 0);
+          }
+          
+          // Send alert only once per threshold breach
+          if (!alertSent.temp) {
+            const severity = data.temperature > spare.tempThreshold * 1.2 ? "error" : "warning";
+            const message = `Temperature (${data.temperature}°C) exceeded threshold (${spare.tempThreshold}°C). Machine control set to 0.`;
+            
+            showAlert(
+              severity,
+              `${spare.name} Alert - ${machineName}`,
+              message
+            );
+            
             sendAlertEmail(
               spare.name,
               'Temperature',
@@ -172,16 +231,37 @@ const SpareDetails = () => {
               spare.tempThreshold,
               '°C'
             );
+            
+            setAlertSent(prev => ({ ...prev, temp: true }));
             setLastAlertTime(prev => ({ ...prev, temp: now }));
+          }
+        } else {
+          // Reset alert sent flag when temperature is back to normal
+          if (alertSent.temp) {
+            setAlertSent(prev => ({ ...prev, temp: false }));
           }
         }
         
-        // Vibration alert - only send if crossed threshold and cooldown passed
+        // Vibration alert and control logic
         if (data.vibration_std_dev > spare.vibrationThreshold) {
           const now = new Date();
-          const lastAlert = lastAlertTime.vibration ? new Date(lastAlertTime.vibration) : null;
           
-          if (!lastAlert || (now - lastAlert) > 30 * 60 * 1000) { // 30 min cooldown
+          // Set control to 0 if threshold exceeded
+          if (data.control !== 0) {
+            set(ref(db, 'machine/control'), 0);
+          }
+          
+          // Send alert only once per threshold breach
+          if (!alertSent.vibration) {
+            const severity = data.vibration_std_dev > spare.vibrationThreshold * 1.2 ? "error" : "warning";
+            const message = `Vibration (${data.vibration_std_dev.toFixed(3)} mm/s) exceeded threshold (${spare.vibrationThreshold} mm/s). Machine control set to 0.`;
+            
+            showAlert(
+              severity,
+              `${spare.name} Alert - ${machineName}`,
+              message
+            );
+            
             sendAlertEmail(
               spare.name,
               'Vibration',
@@ -189,14 +269,21 @@ const SpareDetails = () => {
               spare.vibrationThreshold,
               'mm/s'
             );
+            
+            setAlertSent(prev => ({ ...prev, vibration: true }));
             setLastAlertTime(prev => ({ ...prev, vibration: now }));
+          }
+        } else {
+          // Reset alert sent flag when vibration is back to normal
+          if (alertSent.vibration) {
+            setAlertSent(prev => ({ ...prev, vibration: false }));
           }
         }
       }
     });
 
     return () => unsubscribe();
-  }, [spare, lastAlertTime]);
+  }, [spare, alertSent, showAlert, id]);
 
   // Email alert function matching your template
   const sendAlertEmail = (spareName, metric, currentValue, threshold, unit) => {
@@ -209,7 +296,7 @@ const SpareDetails = () => {
       subject: `Alert from ${machineName} in ${spareName}`,
       machine_name: machineName,
       spare_part: spareName,
-      alert_message: `${metric} level (${currentValue}${unit}) has exceeded threshold (${threshold}${unit})`,
+      alert_message: `${metric} level (${currentValue}${unit}) has exceeded threshold (${threshold}${unit}). Machine control has been set to 0.`,
       time: new Date().toLocaleString(),
       severity: severity,
       recommended_action: metric === 'Temperature' 
@@ -369,7 +456,7 @@ const SpareDetails = () => {
                   <ActivityIcon fontSize="small" />
                 )
               }
-              currentValue={`${firebaseData.vibration_std_dev} mm/s`}
+              currentValue={`${firebaseData.vibration_std_dev.toFixed(3)} mm/s`}
               threshold={spare.vibrationThreshold}
               unit="mm/s"
               progressValue={(firebaseData.vibration_std_dev / spare.vibrationThreshold) * 100}
@@ -495,11 +582,11 @@ const SpareDetails = () => {
                     },
                     y: {
                       beginAtZero: true,
-                      max: 1.0,
+                      max: 0.15, // Adjusted for the new threshold
                       ticks: {
-                        stepSize: 0.2,
+                        stepSize: 0.02,
                         callback: function(value) {
-                          return value.toFixed(1);
+                          return value.toFixed(2);
                         }
                       },
                       title: {
@@ -553,7 +640,7 @@ const SpareDetails = () => {
             <StatisticsCard 
               title="Vibration Statistics"
               items={[
-                { label: "Current", value: `${firebaseData.vibration_std_dev} mm/s` },
+                { label: "Current", value: `${firebaseData.vibration_std_dev.toFixed(3)} mm/s` },
                 { label: "Average (24h)", value: `${(hourlyVibrationData.reduce((sum, d) => sum + d.value, 0) / hourlyVibrationData.length).toFixed(3)} mm/s` },
                 { label: "Max (24h)", value: `${Math.max(...hourlyVibrationData.map(d => d.value)).toFixed(3)} mm/s` },
                 { label: "Threshold", value: `${spare.vibrationThreshold} mm/s` }

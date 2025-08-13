@@ -1,6 +1,6 @@
 import { initializeApp } from "firebase/app";
 import { getAnalytics } from "firebase/analytics";
-import { getDatabase, ref, onValue } from "firebase/database"; // Add the missing imports
+import { getDatabase, ref, onValue,set } from "firebase/database"; // Add the missing imports
 
 const firebaseConfig = {
   apiKey: "AIzaSyB67erjGdeb_eEWUMNw5KOYVqr7UhXfJf4",
@@ -19,4 +19,4 @@ const analytics = getAnalytics(app);
 const db = getDatabase(app);
 
 // Export all database-related functions you need
-export { db, ref, onValue };
+export { db, ref, onValue ,set};
