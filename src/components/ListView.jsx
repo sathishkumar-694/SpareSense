@@ -1,6 +1,4 @@
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-
-// Simple icon fallback - returns the first letter of the machine type
 const getMachineTypeIcon = (type) => {
   return ({ className }) => (
     <span className={`${className} inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700`}>
@@ -8,7 +6,6 @@ const getMachineTypeIcon = (type) => {
     </span>
   );
 };
-
 export default function ListView({ machines }) {
   return (
     <div className="rounded-lg border bg-card shadow-sm overflow-x-auto">

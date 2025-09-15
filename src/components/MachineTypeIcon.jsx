@@ -1,7 +1,5 @@
 import { Cog, Factory, Disc, Hammer, Box } from "lucide-react";
-
-
-export const getMachineTypeIcon = ( ) => {
+export const getMachineTypeIcon =() => {
   switch (type) {
     case "Lathe":
       return Cog;

@@ -1,7 +1,6 @@
 import { Button } from "@/components/ui/button";
 import { Factory, RefreshCcw } from "lucide-react";
 import { toast } from "@/hooks/use-toast";
-
 export default function Navbar({ onRefresh }) {
   return (
     <header className="sticky top-0 z-20 backdrop-blur supports-[backdrop-filter]:bg-background/80 border-b">

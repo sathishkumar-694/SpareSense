@@ -4,7 +4,7 @@ import {
   AppBar,
   Toolbar,
   IconButton,
-  Avatar,
+  Avatar ,
   Badge,
   TextField,
   InputAdornment,

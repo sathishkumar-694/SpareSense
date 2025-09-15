@@ -1,9 +1,6 @@
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-
-
-
 export default function Toolbar({ search, onSearch, type, onType, row, onRow, sort, onSort, view, onView, rowsAvailable }) {
   return (
     <div className="w-full rounded-lg border bg-card p-3 md:p-4 shadow-sm">
@@ -14,8 +11,7 @@ export default function Toolbar({ search, onSearch, type, onType, row, onRow, so
               value={search}
               onChange={(e) => onSearch(e.target.value)}
               placeholder="Search by machine ID or name"
-              aria-label="Search machines"
-            />
+              aria-label="Search machines"/>
           </div>
           <Select value={type} onValueChange={(v) => onType(v)}>
             <SelectTrigger className="w-full md:w-48"><SelectValue placeholder="Type" /></SelectTrigger>

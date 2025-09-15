@@ -1,7 +1,7 @@
 import { useEffect, useState, useRef } from "react";
-import { useParams, Link } from "react-router-dom";
-import { usePDF } from 'react-to-pdf';
-import { useTheme } from '@mui/material/styles';
+import {useParams, Link } from "react-router-dom";
+import {usePDF} from 'react-to-pdf';
+import { useTheme} from '@mui/material/styles';
 
 import { 
   Box,

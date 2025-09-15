@@ -60,11 +60,9 @@ export const AlertProvider = ({ children }) => {
   const showAlert = (severity, title, message) => {
     setAlert({ severity, title, message });
   };
-
   const handleClose = () => {
     setAlert(null);
   };
-
   return (
     <AlertContext.Provider value={{ showAlert }}>
       {children}
@@ -72,8 +70,7 @@ export const AlertProvider = ({ children }) => {
         open={!!alert}
         autoHideDuration={6000}
         onClose={handleClose}
-        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
-      >
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}>
         <Alert 
           onClose={handleClose} 
           severity={alert?.severity || 'warning'} 

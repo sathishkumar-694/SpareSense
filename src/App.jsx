@@ -15,7 +15,7 @@ const queryClient = new QueryClient();
 const App = () => (
   <QueryClientProvider client={queryClient}>
     <TooltipProvider>
-      {/* Wrap your app with AlertProvider */}
+      {   /* Wrap your app with AlertProvider */}
       <AlertProvider>
         <Toaster />
         <Sonner />

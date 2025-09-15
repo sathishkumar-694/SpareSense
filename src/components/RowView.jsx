@@ -7,7 +7,7 @@ export default function RowView({ machines }) {
     acc[m.row].push(m);
     return acc;
   }, {});
-
+  
   const rows = Object.keys(byRow).map((r) => Number(r)).sort((a, b) => a - b);
 
   return (

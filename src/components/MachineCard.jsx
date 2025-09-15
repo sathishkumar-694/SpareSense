@@ -1,15 +1,12 @@
 import { Card } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { cn } from "@/lib/utils";
-
 export default function MachineCard({ machine }) {
-  // Simple icon fallback - returns the first letter of the machine type
   const Icon = ({ className }) => (
     <span className={`${className} inline-flex items-center justify-center rounded-full bg-gray-200 text-gray-700 text-xs`}>
       {machine.type.charAt(0).toUpperCase()}
     </span>
   );
-
   const statusStyles = {
     Running: "bg-green-100 text-green-800 border-green-200",
     Idle: "bg-yellow-100 text-yellow-800 border-yellow-200",

@@ -1,13 +1,10 @@
 // components/AlertProvider.tsx
 import React, { createContext, useState } from "react";
 import { Snackbar, Alert, AlertTitle } from "@mui/material";
-
 type AlertSeverity = "error" | "warning" | "info" | "success";
-
 interface AlertContextType {
   showAlert: (severity: AlertSeverity, title: string, message: string) => void;
 }
-
 interface AlertState {
   open: boolean;
   severity: AlertSeverity;
